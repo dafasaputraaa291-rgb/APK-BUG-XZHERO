@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Keamanan - Terkunci</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: #000;
+            color: #0f0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Efek Matrix Hacker */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        /* Efek glitch text */
+        .glitch {
+            position: relative;
+            animation: glitch-skew 4s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-skew {
+            0% { transform: skew(0deg); }
+            10% { transform: skew(2deg); }
+            20% { transform: skew(-2deg); }
+            30% { transform: skew(1deg); }
+            40% { transform: skew(-1deg); }
+            50% { transform: skew(0.5deg); }
+            60% { transform: skew(-0.5deg); }
+            70% { transform: skew(0.2deg); }
+            80% { transform: skew(-0.2deg); }
+            90% { transform: skew(0.1deg); }
+            100% { transform: skew(0deg); }
+        }
+
+        /* Kontainer utama */
+        .lock-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 400px;
+            background: rgba(0, 10, 0, 0.9);
+            border: 2px solid #0f0;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0, 255, 0, 0.2),
+                        inset 0 0 20px rgba(0, 255, 0, 0.1);
+            backdrop-filter: blur(3px);
+            transition: all 1s ease;
+        }
+
+        /* Header dengan efek glitch */
+        .lock-header {
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .lock-title {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #0f0;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px #0f0;
+            margin-bottom: 10px;
+            animation: text-flicker 3s infinite;
+        }
+
+        @keyframes text-flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                opacity: 1;
+                text-shadow: 0 0 20px #0f0;
+            }
+            20%, 24%, 55% {
+                opacity: 0.7;
+                text-shadow: none;
+            }
+        }
+
+        /* Petunjuk */
+        .hint {
+            font-size: 1.2rem;
+            color: #8f8;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            position: relative;
+        }
+
+        .hint::after {
+            content: "";
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #0f0, transparent);
+        }
+
+        /* Area PIN */
+        .pin-area {
+            margin-bottom: 40px;
+        }
+
+        .pin-display {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .pin-digit {
+            width: 50px;
+            height: 60px;
+            background: rgba(0, 20, 0, 0.7);
+            border: 2px solid #0a0;
+            border-radius: 3px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .pin-digit.active {
+            border-color: #0f0;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        .pin-digit.filled::after {
+            content: "●";
+            color: #0f0;
+            font-size: 2rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        /* Keypad */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .key {
+            background: rgba(0, 20, 0, 0.8);
+            border: 1px solid #0a0;
+            height: 50px;
+            font-size: 1.3rem;
+            color: #0f0;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #0f0;
+            border-radius: 3px;
+        }
+
+        .key:hover {
+            background: rgba(0, 40, 0, 0.9);
+            border-color: #0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 0, 0.3);
+        }
+
+        .key:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 255, 0, 0.2);
+        }
+
+        .key.clear {
+            background: rgba(40, 0, 0, 0.8);
+            border-color: #a00;
+            color: #f00;
+            text-shadow: 0 0 5px #f00;
+        }
+
+        /* Tombol UNLOCK */
+        .unlock-btn {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 30, 0, 0.8);
+            border: 2px solid #0a0;
+            color: #0f0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 30px;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .unlock-btn:hover {
+            background: rgba(0, 50, 0, 0.9);
+            border-color: #0f0;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .unlock-btn:active {
+            transform: translateY(0);
+        }
+
+        .unlock-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Footer */
+        .lock-footer {
+            font-size: 0.9rem;
+            color: #8f8;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 255, 0, 0.2);
+        }
+
+        .developer {
+            color: #0f0;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* Pesan */
+        .message {
+            min-height: 24px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            color: #8f8;
+        }
+
+        .error {
+            color: #f00;
+            text-shadow: 0 0 5px #f00;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .success {
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+            font-weight: bold;
+        }
+
+        /* Kode keamanan tersembunyi */
+        .hidden-code {
+            display: none;
+        }
+
+        /* Scan line efek */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #0f0, transparent);
+            z-index: 5;
+            animation: scan 3s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Responsif */
+        @media (max-width: 480px) {
+            .lock-container {
+                margin: 20px;
+                padding: 30px 20px;
+            }
+
+            .lock-title {
+                font-size: 3rem;
+            }
+
+            .pin-digit {
+                width: 40px;
+                height: 50px;
+            }
+
+            .key {
+                height: 45px;
+                font-size: 1.1rem;
+            }
+        }
+
+        /* EFEK UNLOCK BERHASIL - TAMBAHAN BARU */
+        /* Efek ripple unlock */
+        .unlock-ripple {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(0, 255, 0, 0.6);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+            animation: ripple-expand 1.5s ease-out forwards;
+        }
+
+        @keyframes ripple-expand {
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+            }
+            100% {
+                width: 500px;
+                height: 500px;
+                opacity: 0;
+            }
+        }
+
+        /* Efek confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 20px;
+            background: #0f0;
+            top: -20px;
+            z-index: 15;
+            opacity: 0.8;
+        }
+
+        /* Efek kembang api */
+        .firework {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            z-index: 15;
+            animation: firework-explode 1s ease-out forwards;
+        }
+
+        @keyframes firework-explode {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* Efek teks unlock sukses */
+        .success-unlock {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #0f0;
+            text-shadow: 0 0 20px #0f0, 0 0 40px #0f0;
+            z-index: 25;
+            text-align: center;
+            animation: success-popup 2s ease-out forwards;
+        }
+
+        @keyframes success-popup {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0;
+            }
+            20% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+            30% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            80% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* Efek cahaya unlock */
+        .unlock-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(0, 255, 0, 0.2) 0%, transparent 70%);
+            z-index: 5;
+            opacity: 0;
+            pointer-events: none;
+            animation: glow-pulse 2s ease-out;
+        }
+
+        @keyframes glow-pulse {
+            0% { opacity: 0; }
+            30% { opacity: 0.7; }
+            100% { opacity: 0; }
+        }
+
+        /* Efek transformasi container saat unlock */
+        .unlocked-container {
+            background: rgba(0, 20, 0, 0.95);
+            border-color: #0f0;
+            box-shadow: 0 0 60px rgba(0, 255, 0, 0.5),
+                        inset 0 0 40px rgba(0, 255, 0, 0.2);
+            transform: scale(1.02);
+        }
+
+        /* Efek pada digit PIN saat unlock berhasil */
+        .unlocked-digit {
+            background: rgba(0, 40, 0, 0.9);
+            border-color: #0f0;
+            box-shadow: 0 0 20px #0f0;
+            animation: digit-pulse 0.5s ease-in-out 3;
+        }
+
+        @keyframes digit-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Efek sukses pada tombol */
+        .success-btn {
+            background: rgba(0, 60, 0, 0.9) !important;
+            border-color: #0f0 !important;
+            color: #0f0 !important;
+            text-shadow: 0 0 10px #0f0 !important;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.6) !important;
+            animation: btn-success-pulse 1s infinite alternate !important;
+        }
+
+        @keyframes btn-success-pulse {
+            0% { box-shadow: 0 0 20px rgba(0, 255, 0, 0.4); }
+            100% { box-shadow: 0 0 40px rgba(0, 255, 0, 0.8); }
+        }
+
+        /* Efek perubahan judul saat unlock */
+        .unlocked-title {
+            animation: title-success 3s ease-out forwards;
+        }
+
+        @keyframes title-success {
+            0% { color: #0f0; }
+            25% { color: #8f8; }
+            50% { color: #0f0; }
+            75% { color: #8f8; }
+            100% { color: #0f0; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Canvas untuk efek Matrix -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Scan line efek -->
+    <div class="scan-line"></div>
+
+    <!-- Kontainer utama -->
+    <div class="lock-container glitch">
+        <div class="lock-header">
+            <h1 class="lock-title">HACKED BY DILZX</h1>
+        </div>
+        <div class="hint">Jika anda ingin membuka perangkat anda, maka anda harus menebus sebesar 20k jika sudah hubungi telegram t.me/AlwaysDilzx.</div>
+
+        <div class="hint">SystemTerkunci🔒</div>
+
+        <div class="pin-area">
+            <div class="message" id="message">
+                Masukkan 4 digit kode keamanan
+            </div>
+
+            <div class="pin-display">
+                <div class="pin-digit" id="digit-1"></div>
+                <div class="pin-digit" id="digit-2"></div>
+                <div class="pin-digit" id="digit-3"></div>
+                <div class="pin-digit" id="digit-4"></div>
+            </div>
+
+            <div class="keypad">
+                <button class="key" data-key="1">1</button>
+                <button class="key" data-key="2">2</button>
+                <button class="key" data-key="3">3</button>
+                <button class="key" data-key="4">4</button>
+                <button class="key" data-key="5">5</button>
+                <button class="key" data-key="6">6</button>
+                <button class="key" data-key="7">7</button>
+                <button class="key" data-key="8">8</button>
+                <button class="key" data-key="9">9</button>
+                <button class="key clear" id="clear-key">C</button>
+                <button class="key" data-key="0">0</button>
+                <button class="key" id="backspace-key">
+                    <i class="fas fa-backspace"></i>
+                </button>
+            </div>
+
+            <button class="unlock-btn" id="unlock-btn" disabled>
+                UNLOCK
+            </button>
+        </div>
+
+        <div class="lock-footer">
+            system by <span class="developer">Dilzx</span>
+        </div>
+    </div>
+
+    <!-- Kode tersembunyi (tidak ditampilkan) -->
+    <div class="hidden-code" id="correct-pin">4143</div>
+
+    <script>
+        // Variabel
+        let pinInput = "";
+        const correctPin = "4143"; // PIN yang diminta
+        let currentDigit = 0;
+
+        // Elemen DOM
+        const pinDigits = document.querySelectorAll('.pin-digit');
+        const messageEl = document.getElementById('message');
+        const unlockBtn = document.getElementById('unlock-btn');
+        const lockContainer = document.querySelector('.lock-container');
+        const lockTitle = document.querySelector('.lock-title');
+
+        // Inisialisasi efek Matrix
+        function initMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set ukuran canvas
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Karakter Matrix
+            const matrixChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$+-*/=%\"'#&_(),.;:?!\\|{}<>[]^~";
+            const charsArray = matrixChars.split("");
+            
+            const fontSize = 12;
+            const columns = canvas.width / fontSize;
+            
+            // Array untuk posisi Y setiap kolom
+            const drops = [];
+            for(let i = 0; i < columns; i++) {
+                drops[i] = Math.floor(Math.random() * canvas.height / fontSize) * fontSize;
+            }
+            
+            // Fungsi draw
+            function draw() {
+                // Background semi transparan untuk efek trail
+                ctx.fillStyle = "rgba(0, 0, 0, 0.04)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = "#0f0";
+                ctx.font = fontSize + "px monospace";
+                
+                for(let i = 0; i < drops.length; i++) {
+                    // Karakter acak
+                    const char = charsArray[Math.floor(Math.random() * charsArray.length)];
+                    
+                    // Draw karakter
+                    ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+                    
+                    // Reset drop jika melewati bawah
+                    if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    
+                    // Turunkan posisi
+                    drops[i]++;
+                }
+            }
+            
+            // Animasi
+            setInterval(draw, 35);
+            
+            // Handle resize
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // Update tampilan PIN
+        function updatePinDisplay() {
+            // Reset semua digit
+            pinDigits.forEach(digit => {
+                digit.classList.remove('filled', 'active');
+            });
+            
+            // Set digit yang sudah diisi
+            for(let i = 0; i < pinInput.length; i++) {
+                pinDigits[i].classList.add('filled');
+            }
+            
+            // Set digit aktif (yang sedang diisi)
+            if (pinInput.length < 4) {
+                pinDigits[pinInput.length].classList.add('active');
+            }
+            
+            // Update tombol UNLOCK
+            unlockBtn.disabled = pinInput.length !== 4;
+            
+            // Update pesan
+            if (pinInput.length === 0) {
+                messageEl.textContent = "Masukkan 4 digit kode keamanan";
+                messageEl.className = "message";
+            } else {
+                messageEl.textContent = `Kode: ${'•'.repeat(pinInput.length)}${'_'.repeat(4 - pinInput.length)}`;
+                messageEl.className = "message";
+            }
+        }
+
+        // Tambah digit
+        function addDigit(digit) {
+            if (pinInput.length < 4) {
+                pinInput += digit;
+                updatePinDisplay();
+            }
+        }
+
+        // Hapus digit terakhir
+        function deleteDigit() {
+            if (pinInput.length > 0) {
+                pinInput = pinInput.slice(0, -1);
+                updatePinDisplay();
+            }
+        }
+
+        // Clear semua digit
+        function clearPin() {
+            pinInput = "";
+            updatePinDisplay();
+        }
+
+        // Fungsi untuk efek unlock berhasil - TAMBAHAN BARU
+        function triggerUnlockEffects() {
+            // 1. Efek ripple dari tengah
+            const ripple = document.createElement('div');
+            ripple.className = 'unlock-ripple';
+            document.body.appendChild(ripple);
+            
+            // Hapus ripple setelah animasi selesai
+            setTimeout(() => {
+                ripple.remove();
+            }, 1500);
+            
+            // 2. Efek cahaya
+            const glow = document.createElement('div');
+            glow.className = 'unlock-glow';
+            document.body.appendChild(glow);
+            
+            // Hapus glow setelah animasi selesai
+            setTimeout(() => {
+                glow.remove();
+            }, 2000);
+            
+            // 3. Efek confetti
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = `hsl(${Math.random() * 60 + 90}, 100%, 50%)`; // Hijau variasi
+                    document.body.appendChild(confetti);
+                    
+                    // Animasi jatuh
+                    const fallDuration = Math.random() * 2 + 1;
+                    confetti.animate([
+                        { top: '-20px', transform: 'rotate(0deg)' },
+                        { top: '100vh', transform: `rotate(${Math.random() * 360}deg)` }
+                    ], {
+                        duration: fallDuration * 1000,
+                        easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)'
+                    });
+                    
+                    // Hapus confetti setelah jatuh
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, fallDuration * 1000);
+                }, i * 30);
+            }
+            
+            // 4. Efek kembang api
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    firework.style.left = Math.random() * 100 + '%';
+                    firework.style.top = Math.random() * 100 + '%';
+                    firework.style.backgroundColor = `hsl(${Math.random() * 60 + 90}, 100%, 50%)`;
+                    
+                    // Set variabel CSS untuk arah ledakan
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * 100 + 50;
+                    const tx = Math.cos(angle) * distance + 'px';
+                    const ty = Math.sin(angle) * distance + 'px';
+                    firework.style.setProperty('--tx', tx);
+                    firework.style.setProperty('--ty', ty);
+                    
+                    document.body.appendChild(firework);
+                    
+                    // Hapus setelah animasi
+                    setTimeout(() => {
+                        firework.remove();
+                    }, 1000);
+                }, i * 100);
+            }
+            
+            // 5. Teks sukses besar
+            const successText = document.createElement('div');
+            successText.className = 'success-unlock';
+            successText.innerHTML = 'UNLOCKED!<br><span style="font-size: 1.5rem">ACCESS GRANTED</span>';
+            document.body.appendChild(successText);
+            
+            // Hapus teks setelah animasi
+            setTimeout(() => {
+                successText.remove();
+            }, 2000);
+            
+            // 6. Ubah style container
+            lockContainer.classList.add('unlocked-container');
+            
+            // 7. Efek pada digit PIN
+            pinDigits.forEach((digit, index) => {
+                setTimeout(() => {
+                    digit.classList.add('unlocked-digit');
+                }, index * 100);
+            });
+            
+            // 8. Efek pada tombol
+            unlockBtn.classList.add('success-btn');
+            
+            // 9. Efek pada judul
+            lockTitle.classList.add('unlocked-title');
+        }
+
+        // Validasi PIN
+        function validatePin() {
+            if (pinInput.length !== 4) {
+                messageEl.textContent = "Kode harus 4 digit!";
+                messageEl.className = "message error";
+                return;
+            }
+            
+            if (pinInput === correctPin) {
+                // PIN benar - TRIGGER EFEK UNLOCK
+                triggerUnlockEffects();
+                
+                // Pesan sukses
+                messageEl.textContent = "KODE DITERIMA - Sistem terbuka";
+                messageEl.className = "message success";
+                
+                // Animasi sukses
+                pinDigits.forEach(digit => {
+                    digit.style.borderColor = "#0f0";
+                    digit.style.boxShadow = "0 0 20px #0f0";
+                });
+                
+                // Ganti teks UNLOCK menjadi TERBUKA
+                unlockBtn.textContent = "TERBUKA";
+                unlockBtn.disabled = true;
+                
+                // Reset setelah 8 detik (lebih lama untuk menikmati efek)
+                setTimeout(() => {
+                    clearPin();
+                    unlockBtn.textContent = "UNLOCK";
+                    unlockBtn.classList.remove('success-btn');
+                    lockContainer.classList.remove('unlocked-container');
+                    lockTitle.classList.remove('unlocked-title');
+                    pinDigits.forEach(digit => {
+                        digit.style.borderColor = "";
+                        digit.style.boxShadow = "";
+                        digit.classList.remove('unlocked-digit');
+                    });
+                }, 8000);
+            } else {
+                // PIN salah
+                messageEl.textContent = "KODE SALAH - Coba lagi";
+                messageEl.className = "message error";
+                
+                // Animasi error
+                pinDigits.forEach(digit => {
+                    digit.style.borderColor = "#f00";
+                    setTimeout(() => {
+                        digit.style.borderColor = "";
+                    }, 500);
+                });
+                
+                // Reset PIN setelah 1 detik
+                setTimeout(clearPin, 1000);
+            }
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.key[data-key]').forEach(key => {
+            key.addEventListener('click', () => {
+                addDigit(key.getAttribute('data-key'));
+            });
+        });
+
+        document.getElementById('clear-key').addEventListener('click', clearPin);
+        
+        document.getElementById('backspace-key').addEventListener('click', deleteDigit);
+        
+        document.getElementById('unlock-btn').addEventListener('click', validatePin);
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9' && pinInput.length < 4) {
+                addDigit(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                deleteDigit();
+            } else if (e.key === 'Escape') {
+                clearPin();
+            } else if (e.key === 'Enter' && pinInput.length === 4) {
+                validatePin();
+            }
+        });
+
+        // Inisialisasi
+        window.onload = function() {
+            initMatrix();
+            updatePinDisplay();
+            
+            // Efek glitch acak
+            setInterval(() => {
+                const container = document.querySelector('.lock-container');
+                container.classList.remove('glitch');
+                setTimeout(() => {
+                    container.classList.add('glitch');
+                }, 50);
+            }, 5000);
+        };
+    </script>
+</body>
+</html>
